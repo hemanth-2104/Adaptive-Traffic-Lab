@@ -28,7 +28,7 @@ def parse_answer(text,mode='direct'):
 
 
 class QwenBackend:
-    def __init__(self,config,device=None):
+    def __init__(self,config,device=None,*,provenance_path=None):
         from transformers import AutoProcessor,Qwen2_5_VLForConditionalGeneration
         self.config=config
         self.device=device or ('mps' if torch.backends.mps.is_available() else 'cuda' if torch.cuda.is_available() else 'cpu')
@@ -39,7 +39,7 @@ class QwenBackend:
         self.model.requires_grad_(False);self.calls=0;self.warmup=[]
         self.provenance=load_json(ROOT/'models/model_provenance.json')
         self.provenance.update({'device':self.device,'dtype':str(self.dtype),'torch':torch.__version__,'platform':platform.platform(),'feature_layer':'last decoder hidden layer after final normalization','feature_token':'last actual input prompt token after assistant generation prefix','attn_implementation':'sdpa','image_processor_use_fast':True,'config_sha256':digest(config),'prompts_sha256':digest([SYSTEM,DIRECT,COT,GRAPH,FACTS])})
-        save_json(ROOT/'results/runtime.json',self.provenance)
+        save_json(provenance_path or ROOT/'results/runtime.json',self.provenance)
 
     def synchronize(self):
         if self.device=='mps':torch.mps.synchronize()

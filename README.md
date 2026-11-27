@@ -4,6 +4,8 @@
 
 A local traffic-scene research demo built around frozen Qwen2.5-VL features, recurrent classifiers, a validation-selected ensemble, and an advisory symbolic checker. The default preserves the ensemble's answer and displays possible contradictions. Automatic correction is an explicit toggle for demonstrating both successful and harmful changes.
 
+The final update adds selectable one-step and five-step ensembles, a blend of both, and a comparison across 50 new scenes. The five-step ensemble reached 75.5% on the original pilot and 75.3% on the new holdout. The validation-selected three-step ensemble remains primary and scored 76.7% on the new holdout. [Final ensemble results](docs/DEC_UPDATE_RESULTS.md)
+
 The project does **not** establish that symbolic correction improves accuracy or that latent states are human-readable reasoning. The 100-question targeted diagnostic found the opposite: automatic verification reduced accuracy from **62% to 50%**.
 
 ## Install and run
@@ -40,6 +42,13 @@ python run_demo.py
 
 Open **http://127.0.0.1:8573**. Keep the terminal running; press Ctrl-C to stop. Use `python run_demo.py --port 8574` if the port is occupied. Install from the source checkout with `-e`; it keeps the data and web assets beside the source. A standalone wheel without the data directory is not the supported installation route. `TRAFFIC_LAB_ROOT` can point to another checkout/data root.
 
+On the original project Mac, the installed environment still uses the same demo command:
+
+```bash
+cd "/Users/hemanth/Desktop/Project/572/adaptive-traffic-lab"
+.venv/bin/python run_demo.py --port 8575
+```
+
 The asset helper verifies a pinned SHA-256 before extracting. You can download the same ZIP from [Releases](https://github.com/hemanth-2104/Adaptive-Traffic-Lab/releases) manually and use `python scripts/fetch_demo_assets.py --archive /path/to/demo-assets-v1.zip`.
 
 ### Add the source photographs
@@ -58,6 +67,7 @@ The upstream archive is about 3.2 GB; extraction requires additional disk space.
 
 - **Primary model:** a validation-selected three-seed GRU ensemble, recomputed from actual cached image-question features.
 - **Comparisons:** recorded direct VLM output, feedforward baseline, original seed-18 GRU, and ensemble probabilities.
+- **Ensemble update:** compare validation, original pilot, targeted diagnostic and new-scene scores. The classifier menu lets you try the one-step ensemble, five-step ensemble and the one-plus-five blend on pilot examples.
 - **Latent visualization:** original GRU probability evolution and a separately selectable adaptive early-exit model. Intermediate readouts are not calibrated confidence and were not independently supervised.
 - **Checker:** extracted facts, the NetworkX graph, applicable rules, proposed changes, and effective final answer. Advisory mode is the default.
 - **Correction demonstrations:** the presenter buttons deliberately select the original seed-18 GRU and enable correction for its recorded beneficial/harmful examples. Turning the toggle off immediately preserves the neural prediction.

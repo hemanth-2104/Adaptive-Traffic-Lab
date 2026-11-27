@@ -11,6 +11,7 @@ from .io import ROOT,load_json,read_jsonl
 from .images import compose_view
 from .rules import verify,parse_facts,graph_json,active_checks
 from .experiments import load_classifier
+from .prediction import DEC_ENSEMBLES, ensemble_probabilities, standardized
 
 app=FastAPI(title='NSL-CoT Traffic Lab',version='1.0.0')
 
@@ -48,6 +49,10 @@ def metrics():
     if not p.exists():raise HTTPException(503,'Evaluation is still running')
     return load_json(p)
 
+@app.get('/api/dec-update')
+def dec_update():
+    return load_json(ROOT / 'configs/dec_update_summary.json')
+
 @app.get('/api/questions')
 def questions(split:str='test'):
     if split not in ['train','validation','test']:raise HTTPException(400,'Invalid split')
@@ -73,12 +78,11 @@ class PredictRequest(BaseModel):
 def predict(req:PredictRequest):
     r=lookup(req.record_id)
     h=np.load(ROOT/'results/inference/features'/(r['id']+'.npy'),allow_pickle=False)
-    if req.model=='ensemble':
-        from .prediction import ensemble_probabilities
-        prob=ensemble_probabilities(h,ROOT)
+    ensemble = req.model == 'ensemble' or req.model in DEC_ENSEMBLES
+    if ensemble:
+        prob=ensemble_probabilities(h,ROOT,families=DEC_ENSEMBLES.get(req.model))
     else:
         model,ckpt=checkpoint('gru_5' if req.model=='adaptive_gru' else req.model)
-        from .prediction import standardized
         xx=standardized(h,ckpt)
         with torch.inference_mode():
             if req.model=='adaptive_gru':
@@ -95,7 +99,7 @@ def predict(req:PredictRequest):
         v['final']=v['original'];v['changed']=False;v['violations_after']=list(v['violations_before'])
         if v['proposed_changed']:v['status']='advisory_contradiction'
 
-    return {'record':r,'reference_answer':'yes' if labels()[r['id']] else 'no','probabilities':{'no':prob[0],'yes':prob[1]},'verification':v,'facts':f,'graph':graph_json(f),'what_if':whatif,'facts_pending':pending,'seed':None if req.model=='ensemble' else 18,'seeds':[18,42,572] if req.model=='ensemble' else [18],'model':req.model,'feature_source':'Cached real Qwen2.5-VL-3B-Instruct final prompt-token representation','notice':'What-if changes are illustrative and excluded from benchmark results.' if whatif else 'Scene facts are still processing for this frame. Neural-only result shown.' if pending else 'Offline research example; not a vehicle-control decision.'}
+    return {'record':r,'reference_answer':'yes' if labels()[r['id']] else 'no','probabilities':{'no':prob[0],'yes':prob[1]},'verification':v,'facts':f,'graph':graph_json(f),'what_if':whatif,'facts_pending':pending,'seed':None if ensemble else 18,'seeds':[18,42,572] if ensemble else [18],'model':req.model,'feature_source':'Cached real Qwen2.5-VL-3B-Instruct final prompt-token representation','notice':'What-if changes are illustrative and excluded from benchmark results.' if whatif else 'Scene facts are still processing for this frame. Neural-only result shown.' if pending else 'Offline research example; not a vehicle-control decision.'}
 
 @app.get('/api/raw/{record_id}')
 def raw(record_id:str):
