@@ -1,6 +1,6 @@
-# Final demo extension results
+# Evaluation and reproducibility
 
-The new diagnostic is complete: 100 wording-selected questions from 96 scenes, with no scene overlap with the original 210-scene pilot. It is a targeted diagnostic, not a representative benchmark. Labels remained separate during inference. All model weights are unchanged.
+The targeted diagnostic contains 100 questions selected by wording from 96 scenes outside the 210-scene pilot. It is a targeted diagnostic, not a representative benchmark. Labels remained separate during inference. All model weights are unchanged.
 
 Original validation macro-F1 selected the one-step GRU, not the five-step model with the highest old test score. Verification results below use seed 18 consistently.
 
@@ -16,8 +16,32 @@ Across three seeds, neural accuracy means are 64.7% feedforward, 63.0% parameter
 
 The initial free-form JSON implementation failed its label-free schema smoke test and was stopped before accuracy scoring. Its outputs are retained. The replacement uses constrained next-token category choices, so all 100 outputs have valid schemas by construction. That is a software property, not evidence that the visual facts are correct. Restricted category scores are not calibrated confidence.
 
-The controlled extraction comparison uses the same categorical prompts and total fact-pass pixel budget. Adding local detail redistributes the visual pixels. It does not improve accuracy here. The new verifier remains a diagnostic; the main demo preserves its original measured pilot behavior and exposes harmful corrections. A positive safety-action example is not fabricated.
+The controlled extraction comparison uses the same categorical prompts and total fact-pass pixel budget. Adding local detail redistributes the visual pixels. It does not improve accuracy here. The targeted comparison uses cached diagnostic predictions. The main demo uses pilot examples to illustrate rule outcomes.
 
 The adaptive option is separate and exploratory. On the previously inspected pilot holdout, its validation-selected threshold uses 2.25 of five possible recurrent steps on average and reaches 69.6% accuracy. Its actual early-exit implementation is exposed in the demo, but no end-to-end latency gain or faithful reasoning claim follows.
 
-Evidence: `results/final_demo/metrics.json`, `traces.json`, `outputs.jsonl`, `constrained_provenance.json`, `depth_selection.json`, and `extractor_amendment.json`. The original combined software suite had 47 tests, including its 38 earlier pipeline tests. Current release checks are recorded in VERIFICATION.md. Two real reviewers must still complete the independent 50-example fact audit. The current evidence supports an inspectable research demo and a negative verification result; it does not support claims of reliable safety reasoning or improved final accuracy.
+The diagnostic outputs are in `results/final_demo/`. The independent fact audit remains incomplete, so the results do not establish which individual errors came from fact extraction or rule design. See the [ensemble comparison](DEC_UPDATE_RESULTS.md) for the separate 50-scene evaluation.
+
+## Reproduce the research pipeline
+
+The [cached demo](../README.md) runs on CPU. Full reproduction also requires the original DriveLM data and the pinned pretrained Qwen model. Work in a separate checkout to keep downloaded replay assets intact.
+
+```bash
+python -m pip install -e ".[research,test]"
+python scripts/download_data.py
+python scripts/download_model.py
+traffic-lab prepare
+traffic-lab extract-images
+traffic-lab infer
+traffic-lab train
+python -m nslcot.cot_finalization
+traffic-lab evaluate
+python -m nslcot.evidence_probe
+traffic-lab analyze
+python scripts/evaluate_ensemble.py
+python scripts/adaptive_refinement.py
+python scripts/run_constrained_diagnostic.py
+python scripts/summarize_final_demo.py
+```
+
+The recorded feature extraction used bfloat16 on Apple Metal. Fresh inference on other platforms may differ numerically. See [installation verification](VERIFICATION.md) for replay checks that use the recorded features and checkpoints.

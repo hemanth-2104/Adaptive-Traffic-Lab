@@ -132,7 +132,7 @@ def gallery():
     normal=next((r for r in ensemble if r['prediction']==truth[r['id']] and ff[r['id']]==truth[r['id']] and gru[r['id']]==truth[r['id']] and direct.get(r['id'])==truth[r['id']]),None)
     if normal:
         examples={'normal':{'id':normal['id'],'kind':'normal','question':lookup(normal['id'])['question'],'model':'ensemble','automatic_correction':False},**examples}
-    return {'examples':list(examples.values()),'notice':'Examples selected to demonstrate behavior, not estimate prevalence. Actual pilot safety-action correction is unavailable; no fabricated success is shown.'}
+    return {'examples':list(examples.values()),'notice':'Selected pilot examples illustrate individual outcomes. See Experiment results for aggregate measures.'}
 
 @app.get('/api/final-demo')
 def final_demo_results():

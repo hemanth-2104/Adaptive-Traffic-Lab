@@ -1,4 +1,4 @@
-# CSE 572 Group 18 ensemble update
+# GRU ensemble comparison
 
 Keep the **three-step GRU ensemble** as the primary classifier and keep the symbolic checker in **advisory mode**. The five-step ensemble and the one-plus-five blend improved the old pilot score, but both scored below the primary model on the new scenes. The demo includes all three alternatives for comparison.
 
@@ -16,7 +16,7 @@ Keep the **three-step GRU ensemble** as the primary classifier and keep the symb
 
 The validation, diagnostic, and new-scene scores in this table preserve the neural prediction. Accuracy columns use different question sets, so compare models within a column.
 
-## What changed
+## Interpreting the scores
 
 - The earlier **73.5%** result was the mean accuracy of three separate five-step GRU fits with rules. This update averages the three fits' yes/no probabilities first and applies the checker once. The resulting five-step ensemble answered **77 of 102** pilot questions correctly. Automatic rules fixed one answer and broke one, leaving the accuracy at **75.5%**.
 - On the previously examined pilot, the five-step ensemble answered six more questions correctly than the current three-step ensemble (77 vs. 71). On the new scenes, it answered two fewer (113 vs. 115). The paired scene-bootstrap 95% interval for the new-scene difference was **−7.3 to +4.7 percentage points**. The one-plus-five blend answered 111 of 150.
@@ -34,12 +34,8 @@ An exploratory policy allowed a rule to override an answer only when the maximum
 
 - **Models.** Reused the original validation-selected learning rates and the checkpoints for seeds 18, 42 and 572. Each depth averages its three checkpoints' probabilities. Blends give equal weight to each included depth. The linear probe uses the same frozen image-and-question features, train-only normalization and validation-selected regularization.
 - **Selection.** Compared candidate models and correction policies using only the original 105 validation questions, then recorded the choice before scoring the candidate test predictions. The original three-step ensemble won with 84.8% macro-F1 in advisory mode.
-- **Fresh holdout.** Sampled one eligible frame from each of 50 hash-ordered scenes. Each frame contributes one perception, prediction and planning question. Excluded all pilot and targeted-diagnostic scenes and checked for identical image files across those datasets. Extracted 150 new image-and-question features using the original pinned Qwen revision, pixel budget, and bfloat16 Mac GPU configuration. The new set comes from the same DriveLM release as the pilot.
+- **Fresh holdout.** Sampled one eligible frame from each of 50 hash-ordered scenes. Each frame contributes one perception, prediction and planning question. Excluded all pilot and targeted-diagnostic scenes and checked for identical image files across those datasets. Extracted 150 new image-and-question features using the original pinned Qwen revision and pixel budget, with bfloat16 inference on Apple Metal. The new set comes from the same DriveLM release as the pilot.
 - **Uncertainty.** Used 10,000 paired bootstrap draws sampled by scene to account for questions that share a scene. The original pilot and diagnostic had already been examined. The new holdout provides a separate check, with enough uncertainty that small differences should be treated cautiously.
-
-## What to say in the final presentation
-
-“After the oral check, we tested ensembles using one, three and five GRU steps. The five-step ensemble reached 75.5% on our original pilot, but on 50 new scenes it scored 75.3% compared with 76.7% for the model we had already chosen. We kept the three-step ensemble and used the rules to flag possible contradictions. On the targeted diagnostic, automatically applying those rules often made the answers worse.”
 
 ## Reproduce the comparison
 
@@ -49,7 +45,7 @@ Set up the cached demo as described in the [README](../README.md). Its release b
 python scripts/evaluate_dec_update.py
 ```
 
-To recreate the new holdout, install the research extras, obtain the pinned Qwen weights and the original DriveLM files as described in the README, and prepare the pilot and diagnostic images. Then run:
+To recreate the new holdout, install the research extras, obtain the pinned Qwen weights and the original DriveLM files as described in the [evaluation notes](EVALUATION.md#reproduce-the-research-pipeline). Then run:
 
 ```bash
 python scripts/prepare_demo_images.py --archive data/raw/drivelm_images.zip
@@ -57,4 +53,4 @@ python scripts/prepare_dec_holdout.py --facts
 python scripts/evaluate_dec_update.py --fresh
 ```
 
-The scripts save the frozen choices, per-question predictions, scores and intervals under `results/dec_update/`. The test suite checks the three new menu options against 612 saved predictions and rule outcomes.
+The scripts save the frozen choices, per-question predictions, scores and intervals under `results/dec_update/`. The test suite checks the three additional ensemble options against 612 saved predictions and rule outcomes.
